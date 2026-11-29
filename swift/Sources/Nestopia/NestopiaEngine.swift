@@ -104,7 +104,7 @@ public final class NestopiaEngine: ObservableObject {
 
     public func pause() {
         queue.async { [weak self] in
-            guard let self else { return }
+            guard let self, self.timer != nil, !self.paused else { return }
             self.paused = true
             self.audio?.pause()
             self.writeAutosave()
@@ -114,9 +114,10 @@ public final class NestopiaEngine: ObservableObject {
 
     public func resume() {
         queue.async { [weak self] in
-            self?.paused = false
-            self?.audio?.resume()
-            DispatchQueue.main.async { self?.state = .running }
+            guard let self, self.timer != nil, self.paused else { return }
+            self.paused = false
+            self.audio?.resume()
+            DispatchQueue.main.async { self.state = .running }
         }
     }
 
@@ -246,6 +247,7 @@ public final class NestopiaEngine: ObservableObject {
     private func stopSynchronously(finalState: NestopiaState = .stopped, autosaves: Bool = true) {
         timer?.cancel()
         timer = nil
+        paused = false
         autosaveTimer?.cancel()
         autosaveTimer = nil
         audio?.stop()
