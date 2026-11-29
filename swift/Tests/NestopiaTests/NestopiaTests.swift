@@ -52,3 +52,16 @@ import Testing
     #expect(shouldShowControllerConnectionPrompt(isTelevision: true, hasExternalController: false))
     #expect(!shouldShowControllerConnectionPrompt(isTelevision: true, hasExternalController: true))
 }
+
+@Test @MainActor func pauseAndResumeWithoutLoadedROMKeepEngineIdle() async {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let engine = NestopiaEngine(configuration: NestopiaConfiguration(romURL: url))
+    engine.pause()
+    engine.resume()
+    // Save state synchronizes with the native queue. Drain older publications on main.
+    #expect(!engine.saveState(to: url))
+    await withCheckedContinuation { continuation in
+        DispatchQueue.main.async { continuation.resume() }
+    }
+    #expect(engine.state == .idle)
+}
