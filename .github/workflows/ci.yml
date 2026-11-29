@@ -120,6 +120,13 @@ jobs:
 
   build-binary:
     name: Binary build (${{ matrix.name }})
+    # The release workflow already builds and tests the candidate XCFramework
+    # before opening the manifest bump. Its download URL becomes public after
+    # the finalize workflow publishes the draft at merge.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      !startsWith(github.head_ref, 'engine-bump/')
     runs-on: macos-15
     timeout-minutes: 30
     strategy:
@@ -150,6 +157,27 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Wait for the public XCFramework after merge
+        if: steps.guard.outputs.ready == 'true' && github.event_name == 'push'
+        run: |
+          BASE_URL="$(sed -n 's/^let engineBinaryBaseURL = "\([^"]*\)"$/\1/p' Package.swift)"
+          test -n "$BASE_URL"
+          for attempt in {1..20}; do
+            STATUS="$(curl --silent --show-error --location --head --output /dev/null \
+              --write-out '%{http_code}' --max-time 10 "$BASE_URL/CNestopiaCore.xcframework.zip")"
+            case "$STATUS" in
+              200) exit 0 ;;
+              404)
+                if [ "$attempt" -lt 20 ]; then sleep 15; fi
+                ;;
+              *)
+                echo "::error::XCFramework download returned HTTP $STATUS."
+                exit 1
+                ;;
+            esac
+          done
+          echo "::error::XCFramework is still unpublished. Check the Finalize engine release workflow."
+          exit 1
       - name: Build against precompiled CNestopiaCore
         if: steps.guard.outputs.ready == 'true'
         run: |

@@ -2,8 +2,8 @@
 import Foundation
 import PackageDescription
 
-let engineBinaryBaseURL = "https://github.com/dooop/nestopia/releases/download/0.4.0"
-let engineChecksum = "543a4fbcff37d9505d848412175dc47bcdac9f8d3bd4f43ad5179eea9222a644"
+let engineBinaryBaseURL = "https://github.com/dooop/nestopia/releases/download/0.4.1"
+let engineChecksum = "f244793c76b86268b35d95f8ed8f6044e9c052465db0a45327da2504b101b85c"
 let localEngineArtifactsPath = ProcessInfo.processInfo.environment["NESTOPIA_ENGINE_ARTIFACTS_DIR"]
 let releasedEngineAvailable = engineChecksum != String(repeating: "0", count: 64)
 
